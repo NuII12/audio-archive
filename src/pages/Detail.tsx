@@ -77,7 +77,7 @@ export default function Detail() {
             <button onClick={async () => (await copyText(location.href)) && toast.ok('Link copied')} className="btn"><Link2 className="h-4 w-4" />Share</button>
             <button onClick={() => setReport(true)} className="btn border-transparent text-mute"><Flag className="h-4 w-4" />Report</button>
           </div>
-          <div className="panel mt-6 p-4"><PlayerControls audio={a} queue={[a, ...related.items.filter((r) => r.preview_url)]} /></div>
+          <div className="panel mt-6 p-4"><PlayerControls audio={a} queue={[a, ...related.items]} /></div>
           {a.description && <p className="mt-5 max-w-2xl whitespace-pre-line text-sm leading-relaxed">{a.description}</p>}
           {a.tags.length > 0 && <div className="mt-4 flex flex-wrap gap-1.5">{a.tags.map((t) => <Link key={t} to={`/browse?q=${encodeURIComponent(t)}`} className="chip hover:text-ink">#{t}</Link>)}</div>}
           <div className="panel mt-6 grid max-w-md gap-2.5 p-4">
