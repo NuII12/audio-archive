@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { supabase } from '../lib/supabase'
+import { resolveAudioUrl } from '../lib/roblox'
 import type { Audio } from '../lib/types'
 import { usePrefs } from './Prefs'
 import { useToast } from './Toast'
@@ -13,7 +14,8 @@ interface Ctx {
 const C = createContext<Ctx>(null as unknown as Ctx)
 export const usePlayer = () => useContext(C)
 
-/** Plays only real, user-provided https preview URLs. Roblox asset IDs cannot be streamed outside Roblox. */
+/** Plays the real Roblox audio when Roblox delivers it publicly (link resolved server-side by the `resolve-audio` function);
+ *  otherwise falls back to the optional submitted preview URL. Private audio is never bypassed. */
 export function PlayerProvider({ children }: { children: ReactNode }) {
   const { prefs, set } = usePrefs(); const toast = useToast()
   const el = useRef<HTMLAudioElement | null>(null)
@@ -30,14 +32,25 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   const st = useRef({ queue, current, autoNext: prefs.autoNext })
   st.current = { queue, current, autoNext: prefs.autoNext }
 
-  const load = useCallback((a: Audio, q: Audio[]) => {
-    const e = el.current!
+  const token = useRef(0)
+  const load = useCallback(async (a: Audio, q: Audio[]) => {
+    const e = el.current!, my = ++token.current
     setCurrent(a); setQueue(q); setError(null); setTime(0); setDuration(a.duration_seconds ?? 0); setLoading(true)
-    e.src = a.preview_url!; e.playbackRate = prefs.speed
-    e.play().catch(() => { setLoading(false); setPlaying(false) })
+    e.pause()
     if (!counted.current[a.id] || Date.now() - counted.current[a.id] > 60000) {
       counted.current[a.id] = Date.now()
       supabase.rpc('increment_play', { p_id: a.id }).then(() => {})
+    }
+    const r = await resolveAudioUrl(a.roblox_id)
+    if (my !== token.current) return // another track was chosen meanwhile
+    const src = r.ok ? r.url : a.preview_url
+    if (!src) { setLoading(false); setPlaying(false); setError(r.ok ? 'No audio found.' : r.message); return }
+    e.src = src; e.playbackRate = prefs.speed
+    try { await e.play() } catch {
+      if (my !== token.current) return
+      // The Roblox link failed to start: try the submitted preview, if any.
+      if (r.ok && a.preview_url && e.src !== a.preview_url) { e.src = a.preview_url; e.play().catch(() => { setLoading(false); setPlaying(false) }) }
+      else { setLoading(false); setPlaying(false) }
     }
   }, [prefs.speed])
 
@@ -45,7 +58,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     const { queue: q, current: c } = st.current
     if (!c) return false
     let i = q.findIndex((x) => x.id === c.id)
-    while ((i += dir) >= 0 && i < q.length) if (q[i].preview_url) { load(q[i], q); return true }
+    if ((i += dir) >= 0 && i < q.length) { load(q[i], q); return true }
     return false
   }, [load])
 
@@ -57,7 +70,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       ['play', () => setPlaying(true)], ['pause', () => setPlaying(false)],
       ['waiting', () => setLoading(true)], ['canplay', () => setLoading(false)], ['playing', () => setLoading(false)],
       ['ended', () => { if (!(st.current.autoNext && step(1))) setPlaying(false) }],
-      ['error', () => { setLoading(false); setPlaying(false); setError('This preview could not be loaded. The link may be broken or blocked.') }],
+      ['error', () => { setLoading(false); setPlaying(false); setError('This audio could not be played. Roblox may block it, or the link is broken.') }],
     ]
     on.forEach(([n, f]) => e.addEventListener(n, f))
     return () => on.forEach(([n, f]) => e.removeEventListener(n, f))
@@ -69,8 +82,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   const value = useMemo<Ctx>(() => ({
     current, queue, playing, loading, time, duration, volume: prefs.volume, muted, rate: prefs.speed, error,
     play: (a, q) => {
-      if (!a.preview_url) return toast.info('No playable preview for this entry. Roblox audio only plays inside Roblox, so copy the ID instead.')
-      if (current?.id === a.id) { playing ? el.current?.pause() : el.current?.play(); return }
+      if (current?.id === a.id && !error) { playing ? el.current?.pause() : el.current?.play(); return }
       load(a, q?.length ? q : [a])
     },
     toggle: () => { if (!current) return; playing ? el.current?.pause() : el.current?.play() },
