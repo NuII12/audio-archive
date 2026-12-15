@@ -39,3 +39,16 @@ export async function checkIds(ids: string[]): Promise<CheckResult[]> {
   }
   return out
 }
+
+export type ResolveResult = { ok: true; url: string } | { ok: false; reason: string; message: string }
+
+/** Asks the `resolve-audio` Edge Function for Roblox's temporary CDN link (links expire, so resolve on every play). */
+export async function resolveAudioUrl(robloxId: number | string): Promise<ResolveResult> {
+  try {
+    const { data, error } = await supabase.functions.invoke('resolve-audio', { body: { id: String(robloxId) } })
+    if (error || !data) throw new Error(error?.message || 'No response')
+    return data as ResolveResult
+  } catch (e) {
+    return { ok: false, reason: 'function', message: `Audio resolver unavailable (${(e as Error).message}). Is resolve-audio deployed?` }
+  }
+}
