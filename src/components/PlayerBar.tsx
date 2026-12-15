@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { Gauge, Info, Pause, Play, SkipBack, SkipForward, Volume1, Volume2, VolumeX, X } from 'lucide-react'
+import { Gauge, Pause, Play, SkipBack, SkipForward, Volume1, Volume2, VolumeX, X } from 'lucide-react'
 import type { Audio } from '../lib/types'
 import { fmtDur } from '../lib/util'
 import { usePlayer } from '../context/Player'
@@ -13,13 +13,6 @@ export function PlayerControls({ audio, queue }: { audio: Audio; queue?: Audio[]
   const active = p.current?.id === audio.id, playing = active && p.playing
   const dur = (active && p.duration) || audio.duration_seconds || 0
   const time = active ? p.time : 0
-  if (!audio.preview_url)
-    return (
-      <div className="flex items-start gap-2 rounded-lg border border-line bg-surface2 p-3 text-sm text-mute">
-        <Info className="mt-0.5 h-4 w-4 shrink-0" />
-        <span>No playable preview was submitted for this entry. Roblox audio can only be played inside Roblox, so copy the ID and use it in-game.</span>
-      </div>
-    )
   const multi = (active ? p.queue : queue ?? []).length > 1
   return (
     <div className="space-y-2">
