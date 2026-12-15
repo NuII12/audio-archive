@@ -1,0 +1,28 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root{--bg:10 10 14;--surface:19 19 26;--surface2:28 28 38;--line:42 42 55;--ink:243 243 247;--mute:145 145 165;--accent:128 128 255;--accent-ink:10 10 30;color-scheme:dark}
+.light{--bg:246 246 249;--surface:255 255 255;--surface2:236 236 243;--line:215 215 227;--ink:18 18 28;--mute:98 98 118;--accent:72 72 224;--accent-ink:255 255 255;color-scheme:light}
+
+html{scroll-behavior:smooth}
+body{@apply bg-bg font-sans text-ink antialiased;min-height:100vh}
+h1,h2,h3{@apply font-display tracking-tight}
+::selection{background:rgb(var(--accent)/.35)}
+input[type=range]{accent-color:rgb(var(--accent));cursor:pointer}
+:focus-visible{outline:2px solid rgb(var(--accent));outline-offset:2px}
+::-webkit-scrollbar{height:8px;width:10px}::-webkit-scrollbar-thumb{background:rgb(var(--line));border-radius:8px}
+mark{background:rgb(var(--accent)/.3);color:inherit;border-radius:3px;padding:0 1px}
+
+@layer components{
+  .btn{@apply inline-flex items-center justify-center gap-2 rounded-lg border border-line bg-surface px-3.5 py-2 text-sm font-medium text-ink transition hover:bg-surface2 hover:border-mute/40 active:scale-[.98] disabled:pointer-events-none disabled:opacity-50}
+  .btn-primary{@apply border-transparent bg-accent text-accentink hover:border-transparent hover:bg-accent/90}
+  .btn-danger{@apply border-red-500/40 text-red-400 hover:bg-red-500/10}
+  .btn-sm{@apply px-2.5 py-1.5 text-xs}
+  .input{@apply w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink outline-none transition placeholder:text-mute focus:border-accent focus:ring-2 focus:ring-accent/20}
+  .label{@apply mb-1 block text-sm font-medium text-ink/90}
+  .chip{@apply inline-flex items-center gap-1 rounded-md border border-line px-1.5 py-0.5 text-[11px] leading-4 text-mute}
+  .panel{@apply rounded-xl border border-line bg-surface}
+  .skeleton{background:linear-gradient(90deg,rgb(var(--surface)) 25%,rgb(var(--surface2)) 50%,rgb(var(--surface)) 75%);background-size:200% 100%;@apply animate-shimmer rounded-lg}
+}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
