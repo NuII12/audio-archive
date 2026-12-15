@@ -35,7 +35,7 @@ export default function SavedPage() {
   return (
     <>
       <PageHead title="Saved" sub={`${s.ids.length} saved audio${user ? ' · synced to your account' : ' · stored on this device'}`}
-        right={shown.some((a) => a.preview_url) && <button className="btn" onClick={() => p.play(shown.find((a) => a.preview_url)!, shown)}><Play className="h-4 w-4" />Play all</button>} />
+        right={shown.length > 0 && <button className="btn" onClick={() => p.play(shown[0], shown)}><Play className="h-4 w-4" />Play all</button>} />
       {!user && <div className="panel mb-4 flex flex-wrap items-center gap-3 p-3 text-sm text-mute">Saved on this device only. <Link to="/auth?next=/saved" className="text-accent underline">Sign in</Link> to sync across devices and create collections.</div>}
       <div className="grid gap-6 md:grid-cols-[220px_1fr]">
         <aside className="space-y-1">
